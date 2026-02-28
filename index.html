@@ -1,0 +1,200 @@
+<!DOCTYPE html>
+<html>
+<head>
+<meta charset="UTF-8">
+<title>32 Teams Registration</title>
+
+<style>
+body{
+background:#0f172a;
+color:white;
+font-family:Arial;
+display:flex;
+flex-direction:column;
+align-items:center;
+padding:40px;
+}
+
+.container{
+background:#1e293b;
+padding:25px;
+border-radius:15px;
+width:380px;
+box-shadow:0 0 20px #0ea5e9;
+}
+
+h2{
+color:#38bdf8;
+text-align:center;
+}
+
+input, select{
+width:100%;
+padding:10px;
+margin-top:12px;
+background:#0f172a;
+border:1px solid #38bdf8;
+color:white;
+border-radius:8px;
+}
+
+button{
+width:100%;
+padding:10px;
+margin-top:15px;
+background:#0ea5e9;
+border:none;
+border-radius:8px;
+color:white;
+cursor:pointer;
+}
+
+button:disabled{
+background:gray;
+cursor:not-allowed;
+}
+
+table{
+margin-top:30px;
+border-collapse:collapse;
+width:600px;
+background:#1e293b;
+}
+
+th,td{
+padding:10px;
+border-bottom:1px solid #334155;
+text-align:center;
+}
+
+th{
+background:#0ea5e9;
+}
+</style>
+</head>
+<body>
+
+<div class="container">
+<h2>Register Team</h2>
+
+<input type="text" id="playerTeamName" placeholder="Write Your Team Name">
+
+<select id="clubSelect">
+<option value="">Choose Club</option>
+</select>
+
+<button onclick="addTeam()" id="addBtn">Add Team</button>
+<p id="limitMsg" style="color:red;text-align:center;"></p>
+
+</div>
+
+<table>
+<thead>
+<tr>
+<th>Player Team Name</th>
+<th>Representing Club</th>
+</tr>
+</thead>
+<tbody id="teamTable"></tbody>
+</table>
+
+<script type="module">
+
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-app.js";
+import { getFirestore, collection, addDoc, onSnapshot, getDocs } from "https://www.gstatic.com/firebasejs/10.7.1/firebase-firestore.js";
+
+/* 🔥 Firebase Config الخاصة بك */
+const firebaseConfig = {
+  apiKey: "AIzaSyCoKTf4Q-cduIwZzRSPHH6SC1xUanSK-M0",
+  authDomain: "cluuuub-90ab9.firebaseapp.com",
+  projectId: "cluuuub-90ab9",
+  storageBucket: "cluuuub-90ab9.firebasestorage.app",
+  messagingSenderId: "657331647562",
+  appId: "1:657331647562:web:990cfc605ef291571d62b3"
+};
+
+const app = initializeApp(firebaseConfig);
+const db = getFirestore(app);
+
+let clubs = [
+"CR Belouizdad","MC Alger","ES Sétif","JS Kabylie","USM Alger",
+"MC Oran","CS Constantine","JS Saoura","Paradou AC","NA Hussein Dey",
+"US Biskra","ASO Chlef","USM Harache","MB Ruissat","Real Madrid",
+"FC Barcelona","Manchester City","Manchester United","Liverpool FC",
+"Chelsea FC","Bayern Munich","Paris Saint-Germain","Juventus",
+"AC Milan","Inter Milan","Borussia Dortmund","Arsenal FC",
+"Tottenham Hotspur","Ajax Amsterdam","Benfica","Atlético Madrid","Napoli"
+];
+
+const clubSelect = document.getElementById("clubSelect");
+
+function buildSelect(){
+clubSelect.innerHTML='<option value="">Choose Club</option>';
+clubs.forEach((club,index)=>{
+let option=document.createElement("option");
+option.value=index;
+option.textContent=club;
+clubSelect.appendChild(option);
+});
+}
+
+buildSelect();
+
+async function checkLimit(){
+const snapshot = await getDocs(collection(db,"teams"));
+if(snapshot.size >= 32){
+document.getElementById("addBtn").disabled = true;
+document.getElementById("limitMsg").innerText="Registration Closed (32 Teams Reached)";
+}
+}
+
+checkLimit();
+
+window.addTeam = async function(){
+
+const customName = document.getElementById("playerTeamName").value.trim();
+const selectedIndex = clubSelect.value;
+
+if(!customName || selectedIndex===""){
+alert("Complete all fields");
+return;
+}
+
+const selectedClub = clubs[selectedIndex];
+
+await addDoc(collection(db,"teams"),{
+playerTeamName: customName,
+clubName: selectedClub
+});
+
+clubs.splice(selectedIndex,1);
+buildSelect();
+
+document.getElementById("playerTeamName").value="";
+checkLimit();
+}
+
+onSnapshot(collection(db,"teams"),(snapshot)=>{
+const table = document.getElementById("teamTable");
+table.innerHTML="";
+let takenClubs = [];
+
+snapshot.forEach(doc=>{
+const data = doc.data();
+takenClubs.push(data.clubName);
+
+table.innerHTML += `
+<tr>
+<td>${data.playerTeamName}</td>
+<td>${data.clubName}</td>
+</tr>`;
+});
+
+clubs = clubs.filter(club => !takenClubs.includes(club));
+buildSelect();
+});
+
+</script>
+
+</body>
+</html>
